@@ -1,9 +1,9 @@
 dependencies:
 - name: penpot
   repository: https://helm.penpot.app/
-  version: 1.11.7
+  version: 1.16.0
 - name: valkey
   repository: https://valkey.io/valkey-helm/
-  version: 0.12.1
-digest: sha256:a8b069b7e4e21fd96b1846c2d46f53557b4b69501a6a4a2c511373a190f2bca2
-generated: "2026-11-05T02:01:35.952666922Z"
+  version: 1.1.0
+digest: sha256:6e65b4c4734ded8934798f7b4fe3cf5f254ecf9b481756c115f5dc68688f1770
+generated: "2026-12-04T02:01:33.094491345Z"
