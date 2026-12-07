@@ -94,20 +94,39 @@ spec:
             - name: config
               mountPath: /etc/runner
               readOnly: true
+        # Rootless DinD: dockerd runs as uid 1000 inside a user namespace created by rootlesskit.
+        # "root" in job containers (and `docker run --privileged` from a job) is only root inside
+        # that namespace, so it no longer maps to root on the node.
+        # privileged is still required so rootlesskit can create the user/mount/net namespaces
+        # (default seccomp/AppArmor/masked /proc block that), but the process itself is non-root
+        # and holds no capabilities on the host.
         - name: dind
           image: {{ .Values.dind.image }}
           imagePullPolicy: {{ .Values.dind.pullPolicy }}
           securityContext:
             privileged: true
-          command: ["dockerd"]
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          env:
+            # Plain TCP, no TLS: the API is only reachable on loopback (see below).
+            - name: DOCKER_TLS_CERTDIR
+              value: ""
+            # dockerd listens inside rootlesskit's network namespace. Job containers use
+            # `network: host`, which in rootless mode is that same namespace, so workflows keep
+            # using DOCKER_HOST=tcp://localhost:2375. This forward exposes it to the runner
+            # container on the pod's 127.0.0.1 only, never on the pod IP.
+            - name: DOCKERD_ROOTLESS_ROOTLESSKIT_FLAGS
+              value: "-p 127.0.0.1:2375:2375/tcp"
+          # The image entrypoint (dockerd-entrypoint.sh) wraps dockerd in rootlesskit.
           args:
-            - --host=tcp://127.0.0.1:2375
-            - --host=unix:///var/run/docker.sock
+            - --host=tcp://0.0.0.0:2375
+            - --tls=false
           resources:
             {{- toYaml .Values.resources.dind | nindent 12 }}
           volumeMounts:
             - name: dind-storage
-              mountPath: /var/lib/docker
+              mountPath: /home/rootless/.local/share/docker
       volumes:
         - name: data
           {{- if .Values.persistence.enabled }}
