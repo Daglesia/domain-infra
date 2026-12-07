@@ -4,6 +4,8 @@
 
 Accepted. Phase 1 (controller swap) is implemented. Phase 2 (Gateway API) is proposed and not started.
 
+The `ingress-nginx` Application (chart 4.11.3, vulnerable to CVE-2025-1974) stayed declared in `apps/conf/` after the swap and was removed later. Rolling back to it now means restoring that manifest from git history.
+
 ## Context
 
 The cluster routed all external HTTP(S) traffic through the community `ingress-nginx` controller (chart 4.11.3, deployed from `apps/conf/ingress-nginx.yaml`). The Kubernetes project retired that controller in March 2026: it no longer receives updates or security patches. Leaving an internet-facing controller unpatched is not acceptable, and the Ingress API itself is feature-frozen in favour of Gateway API.
