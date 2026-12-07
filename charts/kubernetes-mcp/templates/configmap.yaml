@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kmcp.name" . }}-config
+  labels:
+    {{- include "kmcp.labels" . | nindent 4 }}
+data:
+  config.toml: |
+    port = {{ .Values.server.port | toString | quote }}
+    metrics_port = {{ .Values.server.healthPort | toString | quote }}
+    cluster_provider_strategy = "in-cluster"
+    stateless = true
+    read_only = {{ .Values.server.readOnly }}
+    disable_destructive = {{ .Values.server.disableDestructive }}
+    toolsets = {{ .Values.server.toolsets | toJson }}

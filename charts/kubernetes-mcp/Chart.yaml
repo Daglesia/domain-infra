@@ -1,0 +1,6 @@
+apiVersion: v2
+name: kubernetes-mcp
+description: Kubernetes MCP server (containers/kubernetes-mcp-server), reachable only over Tailscale from one allowed client
+type: application
+version: 0.1.0
+appVersion: "v0.1.3"

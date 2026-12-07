@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kmcp.name" . }}
+  labels:
+    {{- include "kmcp.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # hostPort can only be held by one pod per node.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "kmcp.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kmcp.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "kmcp.name" . }}
+      nodeSelector:
+        kubernetes.io/hostname: {{ .Values.exposure.nodeName }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["--config", "/etc/kubernetes-mcp-server/config.toml"]
+          ports:
+            - name: mcp
+              containerPort: {{ .Values.server.port }}
+              protocol: TCP
+              # Only DNATed for traffic addressed to the Tailscale IP — not LAN, not public.
+              hostIP: {{ .Values.exposure.tailnetIP | quote }}
+              hostPort: {{ .Values.exposure.hostPort }}
+            - name: health
+              containerPort: {{ .Values.server.healthPort }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kubernetes-mcp-server
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "kmcp.name" . }}-config
