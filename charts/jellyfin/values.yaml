@@ -2,6 +2,9 @@ constants:
   storage: "200Gi"
   pvc: "jellyfin-media-pvc"
   pv: "jellyfin-media-pv"
+  configStorage: "5Gi"
+  configPvc: "jellyfin-config"
+  configPv: "pvc-01e1b607-91b1-4054-a0d7-4f857a2918c9"
   node_affinity_config:
     node_limit: 
       matchExpressions:
@@ -17,6 +20,8 @@ httpRoute:
 
 jellyfin:
   persistence:
+    config:
+      existingClaim: "jellyfin-config"   # templates/pvc-config.yaml
     media:
       size: "200Gi"
       existingClaim: "jellyfin-media-pvc"

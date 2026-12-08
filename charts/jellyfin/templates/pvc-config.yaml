@@ -1,0 +1,15 @@
+# Config/library volume. Originally provisioned dynamically by local-path (in `default`);
+# pinned here by volumeName so the same data follows the app. The PV's reclaim policy
+# was switched to Retain by hand, so pruning a claim never deletes it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.constants.configPvc }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.constants.configStorage }}
+  volumeName: {{ .Values.constants.configPv }}
+  storageClassName: local-path

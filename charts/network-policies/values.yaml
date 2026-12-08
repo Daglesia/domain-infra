@@ -21,6 +21,7 @@ appNamespaces:
   flagship-website: {}
   forgejo: {}
   grist: {}
+  jellyfin: {}
   n8n: {}
   wikijs: {}
   penpot:
@@ -28,11 +29,10 @@ appNamespaces:
     exposed:
       app.kubernetes.io/name: penpot-frontend
 
-# Apps still living in `default` (Jellyfin, Authentik).
+# Apps still living in `default` (Authentik).
 default:
   # Pods that Traefik routes public traffic to, as podSelector matchLabels.
   exposedViaTraefik:
-    - app.kubernetes.io/instance: jellyfin
     - app.kubernetes.io/instance: authentik
       app.kubernetes.io/component: server
     # Embedded outpost: forwardAuth target (ak-outpost-fixed) and /outpost.goauthentik.io route.
