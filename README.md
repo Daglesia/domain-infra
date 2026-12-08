@@ -30,5 +30,6 @@ GitOps source of truth for my own self-hosted Kubernetes cluster, deployed and r
 
 1. Create `charts/<name>/` with a `Chart.yaml` (upstream chart as a dependency) and `values.yaml`.
 2. Encrypt any secrets into `charts/<name>/secrets.yaml` with `sops -e`.
-3. Add an `Application` manifest under `apps/`.
-4. Commit — ArgoCD does the rest.
+3. Add an `Application` manifest under `apps/`, with its own destination namespace (named after the app) and `CreateNamespace=true`.
+4. Add that namespace to `appNamespaces` in `charts/network-policies/values.yaml` (and to `data.dbClients` if it uses the shared Postgres). Otherwise nothing, including Traefik, can reach it.
+5. Commit — ArgoCD does the rest.

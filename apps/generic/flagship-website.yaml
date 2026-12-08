@@ -15,7 +15,9 @@ spec:
         - secrets://secrets.yaml
   destination:
     server: https://kubernetes.default.svc
-    namespace: default
+    namespace: flagship-website
   syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
     automated:
       prune: true

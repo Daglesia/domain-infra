@@ -1,33 +1,45 @@
 # Ingress-only isolation. Egress is left open; kubelet probes are unaffected
 # (kube-router always admits traffic from the pod's own node).
 #
-# Anything not listed here can no longer be reached from other pods. When adding
-# an app to the `default` namespace, add its pods to `exposedViaTraefik` (and to
-# `data.dbClients` if it uses the shared Postgres), or it will be unreachable.
+# Anything not listed here can no longer be reached from other pods. A new app
+# gets its own entry in `appNamespaces` (and in `data.dbClients` if it uses the
+# shared Postgres); a new app in `default` must be added to `default.exposedViaTraefik`.
 
 traefikNamespace: traefik
 
+# One namespace per app. For each, this chart creates the Namespace (Pod Security
+# labels, never deleted by ArgoCD) plus: default-deny ingress, allow from pods in
+# the same namespace, and allow from Traefik to the pods matched by `exposed`
+# (all pods when omitted).
+podSecurity:
+  enforce: baseline
+  warn: restricted
+  audit: restricted
+
+appNamespaces:
+  achievement-huntress: {}
+  flagship-website: {}
+  forgejo: {}
+  grist: {}
+  n8n: {}
+  wikijs: {}
+  penpot:
+    # Backend, exporter and valkey stay internal to the namespace.
+    exposed:
+      app.kubernetes.io/name: penpot-frontend
+
+# Apps still living in `default` (Jellyfin, Authentik).
 default:
   # Pods that Traefik routes public traffic to, as podSelector matchLabels.
-  # Traefik may reach any port on them; nothing else in the cluster may.
   exposedViaTraefik:
-    - app.kubernetes.io/instance: achievement-huntress
-    - app.kubernetes.io/instance: flagship-website
-    - app.kubernetes.io/instance: forgejo
-    - app.kubernetes.io/instance: grist
     - app.kubernetes.io/instance: jellyfin
-    - app.kubernetes.io/instance: n8n
-    - app.kubernetes.io/instance: wikijs
-    - app.kubernetes.io/instance: penpot
-      app.kubernetes.io/name: penpot-frontend
     - app.kubernetes.io/instance: authentik
       app.kubernetes.io/component: server
     # Embedded outpost: forwardAuth target (ak-outpost-fixed) and /outpost.goauthentik.io route.
     - app.kubernetes.io/name: authentik-outpost-proxy
 
 data:
-  # Pods in `default` (by app.kubernetes.io/instance) allowed to open Postgres
-  # connections to the shared cluster (pooler and instances).
+  # Namespaces allowed to open Postgres connections to the shared cluster.
   dbClients:
     - achievement-huntress
     - forgejo

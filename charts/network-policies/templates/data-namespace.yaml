@@ -56,11 +56,8 @@ spec:
   ingress:
     - from:
         - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: default
-          podSelector:
             matchExpressions:
-              - key: app.kubernetes.io/instance
+              - key: kubernetes.io/metadata.name
                 operator: In
                 values:
                   {{- toYaml .Values.data.dbClients | nindent 18 }}

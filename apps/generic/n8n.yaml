@@ -15,7 +15,9 @@ spec:
         - secrets://secrets.yaml
   destination:
     server: https://kubernetes.default.svc
-    namespace: default
+    namespace: n8n
   syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
     automated:
       prune: true
