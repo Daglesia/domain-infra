@@ -26,10 +26,10 @@ authentik:
                     - dag-mini-pc
   postgresql:
     enabled: true
-    # The subchart's policy admits every pod on 5432; a narrower one lives in charts/network-policies.
-    networkPolicy:
-      enabled: false
     primary:
+      # The subchart's policy admits every pod on 5432; a narrower one lives in charts/network-policies.
+      networkPolicy:
+        enabled: false
       persistence:
         enabled: true
         size: 8Gi

@@ -2,6 +2,7 @@ GitOps source of truth for my own self-hosted Kubernetes cluster, deployed and r
 
 ## How it works
 
+- **`bootstrap/root.yaml`** — the root ("app of apps") `Application`: it syncs everything under `apps/`, so Application changes deploy from git like everything else.
 - **`apps/`** — one ArgoCD `Application` manifest per workload. Each points at a local chart (`path: charts/<name>`, `targetRevision: HEAD`).
 - **`charts/`** — thin local Helm charts, one per app. Each wraps a single upstream chart as a `dependencies:` entry in its `Chart.yaml`, pinned to a specific version, with cluster-specific config in `values.yaml`.
 - **`secrets.yaml`** files alongside `values.yaml` hold credentials, encrypted with [SOPS](https://github.com/getsops/sops) using an `age` key (see `.sops.yaml`). ArgoCD decrypts them in-cluster via [argocd-helm-secrets](https://github.com/JuniorJPDJ/argocd-helm-secrets).
@@ -20,11 +21,11 @@ GitOps source of truth for my own self-hosted Kubernetes cluster, deployed and r
 
 3. **Add the public half of that key to `.sops.yaml`** so future secrets are encrypted for it.
 
-4. **Apply the Application manifests:**
+4. **Apply the root Application** (the only manual apply):
    ```bash
-   kubectl apply -f apps/ -R
+   kubectl apply -f bootstrap/root.yaml
    ```
-   ArgoCD takes over from here — each `Application` syncs its chart automatically.
+   ArgoCD takes over from here: `root` creates every `Application` under `apps/`, and each of those syncs its chart.
 
 ## Adding a new app
 

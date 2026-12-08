@@ -1,0 +1,26 @@
+# App of apps: syncs every Application manifest under apps/ from git.
+# Apply once by hand (kubectl apply -f bootstrap/root.yaml); after that, adding,
+# editing or deleting a file under apps/ is just a commit.
+#
+# Deleting an Application here does NOT delete its workloads: none of the child
+# Applications carry the resources-finalizer, so their resources are left in place.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Daglesia/domain-infra
+    path: apps
+    targetRevision: HEAD
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
