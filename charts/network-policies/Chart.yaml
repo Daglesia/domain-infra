@@ -1,0 +1,7 @@
+apiVersion: v2
+name: network-policies
+description: >
+  Ingress NetworkPolicies for the shared `default` and `data` namespaces:
+  default-deny, then an explicit allow-list of who may talk to whom.
+type: application
+version: 0.1.0

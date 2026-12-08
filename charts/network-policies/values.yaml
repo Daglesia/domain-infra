@@ -1,0 +1,37 @@
+# Ingress-only isolation. Egress is left open; kubelet probes are unaffected
+# (kube-router always admits traffic from the pod's own node).
+#
+# Anything not listed here can no longer be reached from other pods. When adding
+# an app to the `default` namespace, add its pods to `exposedViaTraefik` (and to
+# `data.dbClients` if it uses the shared Postgres), or it will be unreachable.
+
+traefikNamespace: traefik
+
+default:
+  # Pods that Traefik routes public traffic to, as podSelector matchLabels.
+  # Traefik may reach any port on them; nothing else in the cluster may.
+  exposedViaTraefik:
+    - app.kubernetes.io/instance: achievement-huntress
+    - app.kubernetes.io/instance: flagship-website
+    - app.kubernetes.io/instance: forgejo
+    - app.kubernetes.io/instance: grist
+    - app.kubernetes.io/instance: jellyfin
+    - app.kubernetes.io/instance: n8n
+    - app.kubernetes.io/instance: wikijs
+    - app.kubernetes.io/instance: penpot
+      app.kubernetes.io/name: penpot-frontend
+    - app.kubernetes.io/instance: authentik
+      app.kubernetes.io/component: server
+    # Embedded outpost: forwardAuth target (ak-outpost-fixed) and /outpost.goauthentik.io route.
+    - app.kubernetes.io/name: authentik-outpost-proxy
+
+data:
+  # Pods in `default` (by app.kubernetes.io/instance) allowed to open Postgres
+  # connections to the shared cluster (pooler and instances).
+  dbClients:
+    - achievement-huntress
+    - forgejo
+    - n8n
+    - penpot
+    - wikijs
+  operatorNamespace: cnpg-system
