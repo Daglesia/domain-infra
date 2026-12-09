@@ -7,7 +7,9 @@ on:
 
 jobs:
   renovate:
-    runs-on: docker
+    # Not `docker`: jobs there control the shared dockerd and could read RENOVATE_TOKEN
+    # (write access to this repo, i.e. to the cluster) from this job's container.
+    runs-on: isolated
     container:
       image: renovate/renovate:45-full
     steps:

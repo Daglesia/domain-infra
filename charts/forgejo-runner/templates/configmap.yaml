@@ -1,10 +1,13 @@
+{{- range $runner := .Values.runners }}
+{{- $ctx := dict "root" $ "runner" $runner }}
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "forgejo-runner.name" . }}-config
+  name: {{ include "forgejo-runner.poolName" $ctx }}-config
   namespace: forgejo-runner
   labels:
-    {{- include "forgejo-runner.labels" . | nindent 4 }}
+    {{- include "forgejo-runner.poolLabels" $ctx | nindent 4 }}
 data:
   config.yml: |
     log:
@@ -12,21 +15,34 @@ data:
 
     runner:
       file: /data/.runner
-      capacity: {{ .Values.capacity }}
+      capacity: {{ $runner.capacity }}
       # Timeout for a single job
       timeout: 3h
       # Graceful shutdown timeout
       shutdown_timeout: 10s
+      {{- if $runner.jobDockerAccess }}
       envs:
         DOCKER_HOST: tcp://127.0.0.1:2375
+      {{- end }}
     cache:
       enabled: true
       dir: /data/cache
       # The address job containers will use to reach the cache server.
-      # Must be reachable from within DinD — use the pod IP or a Service.
       host: ""      # leave empty: runner auto-detects pod IP
       port: 0       # 0 = random free port
     container:
+      {{- if $runner.jobDockerAccess }}
+      # Jobs share dockerd's network namespace, so `docker` against
+      # tcp://127.0.0.1:2375 works in workflow steps. That also means every job on
+      # this pool controls the daemon and can inspect/exec into the other jobs'
+      # containers: run nothing here whose secrets other jobs must not see.
       network: host
-      # Privileged is false — DinD handles that separately
+      {{- else }}
+      # Empty: a fresh network per job. Jobs are off dockerd's network namespace,
+      # where it listens on 127.0.0.1 only, so they cannot reach the Docker API,
+      # and "-" keeps the runner from mounting a Docker socket into them.
+      network: ""
+      docker_host: "-"
+      {{- end }}
       privileged: false
+{{- end }}

@@ -1,32 +1,38 @@
+{{- range $runner := .Values.runners }}
+{{- $ctx := dict "root" $ "runner" $runner }}
+{{- $name := include "forgejo-runner.poolName" $ctx }}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "forgejo-runner.name" . }}
+  name: {{ $name }}
   namespace: forgejo-runner
   labels:
-    {{- include "forgejo-runner.labels" . | nindent 4 }}
+    {{- include "forgejo-runner.poolLabels" $ctx | nindent 4 }}
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "forgejo-runner.name" . }}
-      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: {{ $name }}
+      app.kubernetes.io/instance: {{ $.Release.Name }}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: {{ include "forgejo-runner.name" . }}
-        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/name: {{ $name }}
+        app.kubernetes.io/instance: {{ $.Release.Name }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
     spec:
-      serviceAccountName: {{ include "forgejo-runner.name" . }}
+      serviceAccountName: {{ include "forgejo-runner.name" $ }}
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 1000
       initContainers:
         - name: register
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
           command:
             - /bin/sh
             - -ec
@@ -49,23 +55,23 @@ spec:
               echo "Registration complete."
           env:
             - name: FORGEJO_INSTANCE_URL
-              value: {{ .Values.forgejoInstanceUrl | quote }}
+              value: {{ $.Values.forgejoInstanceUrl | quote }}
             - name: RUNNER_NAME
-              value: {{ .Values.runnerName | quote }}
+              value: {{ $runner.runnerName | quote }}
             - name: RUNNER_LABELS
-              value: {{ .Values.runnerLabels | quote }}
+              value: {{ $runner.labels | quote }}
             - name: RUNNER_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.existingSecret }}
+                  name: {{ $.Values.existingSecret }}
                   key: token
           volumeMounts:
             - name: data
               mountPath: /data
       containers:
         - name: runner
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
           command:
             - /bin/sh
             - -ec
@@ -80,7 +86,7 @@ spec:
             - name: DOCKER_HOST
               value: "tcp://127.0.0.1:2375"
           resources:
-            {{- toYaml .Values.resources.runner | nindent 12 }}
+            {{- toYaml $.Values.resources.runner | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: false
@@ -100,9 +106,10 @@ spec:
         # privileged is still required so rootlesskit can create the user/mount/net namespaces
         # (default seccomp/AppArmor/masked /proc block that), but the process itself is non-root
         # and holds no capabilities on the host.
+        # Each pool has its own dockerd, so jobs on one pool can never see another pool's containers.
         - name: dind
-          image: {{ .Values.dind.image }}
-          imagePullPolicy: {{ .Values.dind.pullPolicy }}
+          image: {{ $.Values.dind.image }}
+          imagePullPolicy: {{ $.Values.dind.pullPolicy }}
           securityContext:
             privileged: true
             runAsUser: 1000
@@ -112,23 +119,23 @@ spec:
             # Plain TCP, no TLS: the API is only reachable on loopback (see below).
             - name: DOCKER_TLS_CERTDIR
               value: ""
-            # dockerd listens inside rootlesskit's network namespace. Job containers use
-            # `network: host`, which in rootless mode is that same namespace, so workflows keep
-            # using DOCKER_HOST=tcp://localhost:2375. This forward exposes it to the runner
-            # container on the pod's 127.0.0.1 only, never on the pod IP.
+            # dockerd listens on loopback inside rootlesskit's network namespace. This forward
+            # exposes it to the runner container on the pod's 127.0.0.1 only, never on the pod IP.
+            # (rootlesskit's builtin port driver connects to 127.0.0.1 on the child side.)
             - name: DOCKERD_ROOTLESS_ROOTLESSKIT_FLAGS
               value: "-p 127.0.0.1:2375:2375/tcp"
           # The image entrypoint (dockerd-entrypoint.sh) wraps dockerd in rootlesskit.
           # args must start with `dockerd`: if they start with a flag, the entrypoint prepends its
           # default command, which adds its own `-p 0.0.0.0:2375:2375/tcp` forward. That clashes
           # with ours above ("bind: address already in use") and would expose the API on the pod IP.
-          # 0.0.0.0 here is inside rootlesskit's network namespace, not the pod's.
+          # 127.0.0.1, not 0.0.0.0: on 0.0.0.0 dockerd would also answer on the Docker bridge
+          # gateway, i.e. to any job container on a bridge/per-job network.
           args:
             - dockerd
-            - --host=tcp://0.0.0.0:2375
+            - --host=tcp://127.0.0.1:2375
             - --tls=false
           resources:
-            {{- toYaml .Values.resources.dind | nindent 12 }}
+            {{- toYaml $.Values.resources.dind | nindent 12 }}
           volumeMounts:
             # Mounted one level above dockerd's data-root on purpose: the emptyDir itself is owned
             # by host root, which is unmapped inside rootlesskit's user namespace, so dockerd can't
@@ -137,26 +144,27 @@ spec:
               mountPath: /home/rootless/.local/share
       volumes:
         - name: data
-          {{- if .Values.persistence.enabled }}
+          {{- if $.Values.persistence.enabled }}
           persistentVolumeClaim:
-            claimName: {{ include "forgejo-runner.name" . }}-data
+            claimName: {{ $name }}-data
           {{- else }}
           emptyDir: {}
           {{- end }}
         - name: config
           configMap:
-            name: {{ include "forgejo-runner.name" . }}-config
+            name: {{ $name }}-config
         - name: dind-storage
           emptyDir: {}
-      {{- with .Values.nodeSelector }}
+      {{- with $.Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
+      {{- with $.Values.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- with $.Values.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- end }}

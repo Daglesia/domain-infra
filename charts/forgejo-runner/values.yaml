@@ -1,6 +1,23 @@
 forgejoInstanceUrl: "https://git.daglesia.com"
-runnerName: "k8s-runner"
-runnerLabels: "docker:docker://code.forgejo.org/oci/node:20-bookworm,ubuntu-latest:docker://code.forgejo.org/oci/ubuntu:22.04"
+
+# One Deployment + its own rootless DinD per pool. Jobs that can use Docker can also
+# read every other container on that daemon (env, files), so secret-holding jobs that
+# don't need Docker go to a pool whose jobs have no Docker access at all.
+# The same registration token (existingSecret) registers every pool.
+runners:
+  # Image builds (`docker build`/`docker push` via DOCKER_HOST=tcp://localhost:2375).
+  # Empty name keeps the original resource names and registration (.runner in its PVC).
+  - name: ""
+    runnerName: "k8s-runner"
+    labels: "docker:docker://code.forgejo.org/oci/node:20-bookworm,ubuntu-latest:docker://code.forgejo.org/oci/ubuntu:22.04"
+    capacity: 3
+    jobDockerAccess: true
+  # Jobs without Docker access, on a fresh network each (e.g. Renovate: `runs-on: isolated`).
+  - name: "isolated"
+    runnerName: "k8s-runner-isolated"
+    labels: "isolated:docker://code.forgejo.org/oci/node:20-bookworm"
+    capacity: 1
+    jobDockerAccess: false
 
 image:
   repository: data.forgejo.org/forgejo/runner
