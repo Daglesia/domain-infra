@@ -31,15 +31,24 @@ penpot:
     publicUri: "https://design.daglesia.com"
     flags: "enable-login enable-prepl-server enable-login-with-oidc disable-login-with-password disable-email-verification"
     telemetryEnabled: false
+    existingSecret: penpot-credentials
+    secretKeys:
+      apiSecretKey: api-secret-key
     postgresql:
       host: "shared-postgresql-pooler.data.svc.cluster.local"
       port: 5432
       database: "penpot"
       username: "penpot"
+      existingSecret: penpot-credentials
+      secretKeys:
+        passwordKey: db-password
     redis:
       host: "penpot-valkey"
       port: 6379
     providers:
+      existingSecret: penpot-credentials
+      secretKeys:
+        oidcClientSecretKey: oidc-client-secret
       oidc:
         enabled: true
         clientID: "2Xx3SzAbpEqOcIvbBtTKsIDu1SxhqQkNqn0uLo3f"
