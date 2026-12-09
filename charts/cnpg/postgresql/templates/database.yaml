@@ -13,6 +13,7 @@ metadata:
   namespace: {{ $.Values.constants.namespace }}
   labels:
     app.kubernetes.io/part-of: shared-postgresql
+    cnpg.io/reload: "true"
   annotations:
     reflector.v1.k8s.emberstack.com/reflection-allowed: "true"
     reflector.v1.k8s.emberstack.com/reflection-auto-enabled: "true"
