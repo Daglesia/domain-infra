@@ -26,7 +26,11 @@ constants:
 
 postgresql:
   # Pinned, not "latest" — predictable upgrades on a small cluster.
-  imageName: "ghcr.io/cloudnative-pg/postgresql:16.4"
+  # Renovate bumps the minor (security) version via a regex manager in renovate.json.
+  # Keep the "-standard-bookworm" suffix: changing the Debian base changes glibc,
+  # whose collation changes can silently corrupt text indexes. Major upgrades
+  # (17+) need pg_upgrade / import, so Renovate does not propose them.
+  imageName: "ghcr.io/cloudnative-pg/postgresql:16.16-standard-bookworm"
 
   # Lightweight by design: a single instance instead of the usual 3-node
   # CNPG HA topology. This trades automatic failover for a much smaller

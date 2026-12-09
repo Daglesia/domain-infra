@@ -2,20 +2,30 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "argocd": {
-    "managerFilePatterns": ["^apps/.+\\.ya?ml$"]
+    "managerFilePatterns": ["/^apps/.+\\.ya?ml$/"]
   },
   "github-actions": {
-    "managerFilePatterns": ["^\\.forgejo/workflows/.+\\.ya?ml$"]
+    "managerFilePatterns": ["/^\\.forgejo/workflows/.+\\.ya?ml$/"]
   },
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["^charts/argocd/Chart\\.yaml$"],
+      "managerFilePatterns": ["/^charts/argocd/Chart\\.yaml$/"],
       "matchStrings": [
         "chart:\\s*(?<depName>\\S+)[\\s\\S]*?repo:\\s*(?<registryUrl>\\S+)[\\s\\S]*?version:\\s*(?<currentValue>\\S+)"
       ],
       "datasourceTemplate": "helm",
       "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "description": "CNPG PostgreSQL image (Cluster.spec.imageName); the helm-values manager does not recognise it",
+      "managerFilePatterns": ["/^charts/cnpg/postgresql/values\\.yaml$/"],
+      "matchStrings": [
+        "imageName:\\s*\"?(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[^\"\\s]+)\"?"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<compatibility>-standard-bookworm)$"
     }
   ],
   "packageRules": [
@@ -28,6 +38,12 @@
       "matchManagers": ["helmv3", "argocd"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "groupName": "non-major chart updates"
+    },
+    {
+      "description": "Postgres major upgrades need pg_upgrade/import, never a plain image bump",
+      "matchDepNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }
