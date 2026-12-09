@@ -130,8 +130,11 @@ spec:
           resources:
             {{- toYaml .Values.resources.dind | nindent 12 }}
           volumeMounts:
+            # Mounted one level above dockerd's data-root on purpose: the emptyDir itself is owned
+            # by host root, which is unmapped inside rootlesskit's user namespace, so dockerd can't
+            # chmod it ("operation not permitted"). The entrypoint creates docker/ in here as uid 1000.
             - name: dind-storage
-              mountPath: /home/rootless/.local/share/docker
+              mountPath: /home/rootless/.local/share
       volumes:
         - name: data
           {{- if .Values.persistence.enabled }}
