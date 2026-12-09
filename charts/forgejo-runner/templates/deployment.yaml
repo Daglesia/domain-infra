@@ -119,7 +119,12 @@ spec:
             - name: DOCKERD_ROOTLESS_ROOTLESSKIT_FLAGS
               value: "-p 127.0.0.1:2375:2375/tcp"
           # The image entrypoint (dockerd-entrypoint.sh) wraps dockerd in rootlesskit.
+          # args must start with `dockerd`: if they start with a flag, the entrypoint prepends its
+          # default command, which adds its own `-p 0.0.0.0:2375:2375/tcp` forward. That clashes
+          # with ours above ("bind: address already in use") and would expose the API on the pod IP.
+          # 0.0.0.0 here is inside rootlesskit's network namespace, not the pod's.
           args:
+            - dockerd
             - --host=tcp://0.0.0.0:2375
             - --tls=false
           resources:

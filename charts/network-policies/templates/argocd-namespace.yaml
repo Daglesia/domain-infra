@@ -1,0 +1,20 @@
+# argocd-repo-server holds the SOPS age key and renders `secrets://` values into plaintext
+# manifests for any caller (its gRPC API has no client auth). Only ArgoCD's own components
+# (server, application-controller, applicationset-controller, notifications) may reach it.
+# Kubelet probes are unaffected (kube-router always admits traffic from the pod's own node).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-argocd-only-to-repo-server
+  namespace: {{ .Values.argocd.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-repo-server
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: argocd

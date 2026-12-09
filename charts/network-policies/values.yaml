@@ -47,3 +47,7 @@ data:
     - penpot
     - wikijs
   operatorNamespace: cnpg-system
+
+argocd:
+  # Only ArgoCD's own pods may reach argocd-repo-server (it can decrypt every secrets.yaml).
+  namespace: argocd

@@ -1,0 +1,13 @@
+# SOPS age private keys: only the public key belongs in .sops.yaml
+*.key
+*.agekey
+keys.txt
+
+# Decrypted copies of secrets.yaml (e.g. from `sops -d secrets.yaml > secrets.dec.yaml`)
+*.dec.yaml
+*.dec.yml
+*.decrypted.yaml
+secrets.plain.yaml
+
+# Rendered chart output and fetched dependencies
+charts/**/charts/*.tgz
