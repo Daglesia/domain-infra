@@ -40,6 +40,12 @@
       "groupName": "non-major chart updates"
     },
     {
+      "description": "The repo-server image's ArgoCD base must match the argo-cd chart's appVersion (charts/argocd/Chart.yaml): bump both together, by hand",
+      "matchFileNames": ["images/argocd-repo-server/Dockerfile"],
+      "matchDepNames": ["quay.io/argoproj/argocd"],
+      "enabled": false
+    },
+    {
       "description": "Postgres major upgrades need pg_upgrade/import, never a plain image bump",
       "matchDepNames": ["ghcr.io/cloudnative-pg/postgresql"],
       "matchUpdateTypes": ["major"],

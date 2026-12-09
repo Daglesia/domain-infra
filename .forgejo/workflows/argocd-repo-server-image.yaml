@@ -1,0 +1,56 @@
+name: argocd-repo-server image
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "images/argocd-repo-server/**"
+      - ".forgejo/workflows/argocd-repo-server-image.yaml"
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: docker
+    container:
+      image: docker:29-cli@sha256:f65e9c50deb9606383e317aabf6ea5336a5e81721ff038de7ec988b998a6336c
+    env:
+      DOCKER_HOST: tcp://127.0.0.1:2375
+      IMAGE: git.daglesia.com/magdalena/argocd-repo-server
+      CONTEXT: images/argocd-repo-server
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q src
+          cd src
+          git -c http.extraHeader="Authorization: token ${TOKEN}" \
+            fetch -q --depth 1 "${{ github.server_url }}/${{ github.repository }}.git" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+
+      - name: Log in to registry
+        env:
+          TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          USERNAME: ${{ secrets.USERNAME }}
+        run: |
+          mkdir -p ~/.docker
+          printf '{"auths":{"git.daglesia.com":{"auth":"%s"}}}' \
+            "$(printf '%s:%s' "$USERNAME" "$TOKEN" | base64 -w 0)" \
+            > ~/.docker/config.json
+
+      - name: Build and push
+        run: |
+          cd src
+          ARGOCD_VERSION="$(sed -nE 's|^ARG ARGOCD_IMAGE=quay.io/argoproj/argocd:([^@]+)@.*|\1|p' "$CONTEXT/Dockerfile")"
+          test -n "$ARGOCD_VERSION"
+          TAG="${ARGOCD_VERSION}-$(echo "${{ github.sha }}" | cut -c1-12)"
+          for arch in amd64 arm64; do
+            docker buildx build --no-cache --pull --provenance=false \
+              --platform "linux/${arch}" \
+              -t "${IMAGE}:${TAG}-${arch}" --push "$CONTEXT"
+          done
+          docker buildx imagetools create -t "${IMAGE}:${TAG}" \
+            "${IMAGE}:${TAG}-amd64" "${IMAGE}:${TAG}-arm64"
+          DIGEST="$(docker buildx imagetools inspect "${IMAGE}:${TAG}" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          echo "Pin in charts/argocd/Chart.yaml (repoServer.image.tag):"
+          echo "  ${TAG}@${DIGEST}"
