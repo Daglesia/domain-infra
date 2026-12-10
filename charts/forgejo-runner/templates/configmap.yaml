@@ -13,9 +13,28 @@ data:
     log:
       level: info
 
+    {{- with $runner.connection }}
+    # Created in Forgejo's UI (Settings > Actions > Runners > Create new runner), not by
+    # `forgejo-runner register`: no .runner file. The daemon refuses to start if one exists
+    # next to a connection, so this pool must never share a data volume with a registered one.
+    server:
+      connections:
+        forgejo:
+          url: {{ $.Values.forgejoInstanceUrl | quote }}
+          uuid: {{ required (printf "runners[%s].connection.uuid is required" $runner.name) .uuid | quote }}
+          token_url: "file:/etc/runner-token/token"
+    {{- end }}
+
     runner:
       file: /data/.runner
       capacity: {{ $runner.capacity }}
+      {{- if $runner.connection }}
+      # Declared to Forgejo at every start (registered pools keep theirs in .runner instead).
+      labels:
+        {{- range splitList "," $runner.labels }}
+        - {{ trim . | quote }}
+        {{- end }}
+      {{- end }}
       # Timeout for a single job
       timeout: 3h
       # Graceful shutdown timeout

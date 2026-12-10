@@ -24,11 +24,15 @@ spec:
         app.kubernetes.io/instance: {{ $.Release.Name }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        {{- if $runner.connection }}
+        checksum/token: {{ include "forgejo-runner.connectionToken" $ctx | sha256sum }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "forgejo-runner.name" $ }}
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 1000
+      {{- if not $runner.connection }}
       initContainers:
         - name: register
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
@@ -68,6 +72,7 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+      {{- end }}
       containers:
         - name: runner
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
@@ -100,6 +105,11 @@ spec:
             - name: config
               mountPath: /etc/runner
               readOnly: true
+            {{- if $runner.connection }}
+            - name: token
+              mountPath: /etc/runner-token
+              readOnly: true
+            {{- end }}
         # Rootless DinD: dockerd runs as uid 1000 inside a user namespace created by rootlesskit.
         # "root" in job containers (and `docker run --privileged` from a job) is only root inside
         # that namespace, so it no longer maps to root on the node.
@@ -153,6 +163,15 @@ spec:
         - name: config
           configMap:
             name: {{ $name }}-config
+        {{- if $runner.connection }}
+        - name: token
+          secret:
+            secretName: {{ $.Values.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: token-{{ $runner.name }}
+                path: token
+        {{- end }}
         - name: dind-storage
           emptyDir: {}
       {{- with $.Values.nodeSelector }}

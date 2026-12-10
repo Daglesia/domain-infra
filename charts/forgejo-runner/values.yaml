@@ -3,7 +3,8 @@ forgejoInstanceUrl: "https://git.daglesia.com"
 # One Deployment + its own rootless DinD per pool. Jobs that can use Docker can also
 # read every other container on that daemon (env, files), so secret-holding jobs that
 # don't need Docker go to a pool whose jobs have no Docker access at all.
-# The same registration token (existingSecret) registers every pool.
+# The shared registration token (existingSecret, key `token`) registers every pool
+# except those with a `connection` (UI-created runner: UUID here, token in key `token-<name>`).
 runners:
   # Image builds (`docker build`/`docker push` via DOCKER_HOST=tcp://localhost:2375).
   # Empty name keeps the original resource names and registration (.runner in its PVC).
@@ -18,6 +19,19 @@ runners:
     labels: "isolated:docker://code.forgejo.org/oci/node:20-bookworm"
     capacity: 1
     jobDockerAccess: false
+  # The argocd-repo-server image build only (`runs-on: image-builder`). That image holds the
+  # SOPS age key, so its build must not share a dockerd with any other job: on the pool above,
+  # any concurrent job could read PACKAGE_TOKEN or alter the build context before the push.
+  # `connection`: a runner created in Magdalena/domain-infra's Settings > Actions > Runners >
+  # Create new runner, so no other repository can schedule jobs here. Its UUID goes below,
+  # its token in secrets.yaml as runner.connectionTokens.image-builder.
+  # Capacity 1: not even two runs of that workflow share the daemon.
+  - name: "image-builder"
+    labels: "image-builder:docker://code.forgejo.org/oci/node:20-bookworm"
+    capacity: 1
+    jobDockerAccess: true
+    connection:
+      uuid: ""
 
 image:
   repository: data.forgejo.org/forgejo/runner

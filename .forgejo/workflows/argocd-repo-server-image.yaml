@@ -10,7 +10,10 @@ on:
 
 jobs:
   build:
-    runs-on: docker
+    # Dedicated pool, registered to this repository only (charts/forgejo-runner/values.yaml):
+    # on the shared `docker` pool, other jobs control the same dockerd and could tamper with
+    # this image, which ends up holding the SOPS age key.
+    runs-on: image-builder
     container:
       image: docker:29-cli@sha256:f65e9c50deb9606383e317aabf6ea5336a5e81721ff038de7ec988b998a6336c
     env:
