@@ -31,7 +31,7 @@ runners:
     capacity: 1
     jobDockerAccess: true
     connection:
-      uuid: ""
+      uuid: "f4315eaf-0fd1-4422-8904-39c62c37fad9"
 
 image:
   repository: data.forgejo.org/forgejo/runner
