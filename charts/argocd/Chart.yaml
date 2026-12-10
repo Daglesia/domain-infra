@@ -14,7 +14,10 @@ spec:
       - name: SOPS_AGE_KEY_FILE
         value: /etc/sops/age.key
       image:
-        repository: ghcr.io/juniorjpdj/argocd-helm-secrets
+        # Built from images/argocd-repo-server by .forgejo/workflows/argocd-repo-server-image.yaml.
+        # Pin <argocd version>-<commit>@sha256:<digest>, as the workflow run prints it.
+        repository: git.daglesia.com/magdalena/argocd-repo-server
+        tag: "v3.3.2-cc51e2b14b02@sha256:34c924d8da5d581952591e678b43abdbc79a73675f1ed45a00c40316201343a7"
       volumeMounts:
         - name: argocd-age-key
           mountPath: /etc/sops
