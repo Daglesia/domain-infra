@@ -5,7 +5,7 @@ GitOps source of truth for my own self-hosted Kubernetes cluster, deployed and r
 - **`bootstrap/root.yaml`** — the root ("app of apps") `Application`: it syncs everything under `apps/`, so Application changes deploy from git like everything else.
 - **`apps/`** — one ArgoCD `Application` manifest per workload. Each points at a local chart (`path: charts/<name>`, `targetRevision: HEAD`).
 - **`charts/`** — thin local Helm charts, one per app. Each wraps a single upstream chart as a `dependencies:` entry in its `Chart.yaml`, pinned to a specific version, with cluster-specific config in `values.yaml`.
-- **`secrets.yaml`** files alongside `values.yaml` hold credentials, encrypted with [SOPS](https://github.com/getsops/sops) using an `age` key (see `.sops.yaml`). ArgoCD decrypts them in-cluster via [argocd-helm-secrets](https://github.com/JuniorJPDJ/argocd-helm-secrets).
+- **`secrets.yaml`** files alongside `values.yaml` hold credentials, encrypted with [SOPS](https://github.com/getsops/sops) using an `age` key (see `.sops.yaml`). ArgoCD decrypts them in-cluster with [helm-secrets](https://github.com/jkroepke/helm-secrets), baked into our own `repo-server` image (`images/argocd-repo-server`, built by `.forgejo/workflows/argocd-repo-server-image.yaml`).
 - **`adrs/`** — architecture decision records for non-obvious infra calls.
 
 ## Setting up from scratch

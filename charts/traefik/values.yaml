@@ -36,8 +36,18 @@ traefik:
   gatewayClass:
     enabled: true
 
+  ports:
+    websecure:
+      transport:
+        respondingTimeouts:
+          # Traefik v3 defaults to 60s for reading a whole request, body included. Container
+          # image pushes to git.daglesia.com send layers of hundreds of MB in one PUT and were
+          # cut off (499) mid-upload. Still bounded, so slow clients cannot hold connections forever.
+          readTimeout: 15m
+
   service:
-    type: LoadBalancer
+    spec:
+      type: LoadBalancer
 
   resources:
     requests:
