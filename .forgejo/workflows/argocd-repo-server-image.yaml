@@ -15,7 +15,7 @@ jobs:
     # this image, which ends up holding the SOPS age key.
     runs-on: image-builder
     container:
-      image: docker:29-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967
+      image: docker:29-cli@sha256:7033d6e9290fd5ef08d3844decb87257ec87670a62865d5be57f8fa10bbb3a08
     env:
       DOCKER_HOST: tcp://127.0.0.1:2375
       IMAGE: git.daglesia.com/magdalena/argocd-repo-server
