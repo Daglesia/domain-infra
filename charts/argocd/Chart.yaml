@@ -37,4 +37,4 @@ spec:
           secrets+age-import, secrets+age-import-kubernetes,
           secrets,secrets+literal,
           https
-  version: 10.20.9
+  version: 10.20.12
