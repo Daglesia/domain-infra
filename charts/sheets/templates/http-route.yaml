@@ -46,7 +46,18 @@ spec:
         - name: {{ $name }}
           port: {{ $.Values.grist.service.port }}
     {{- end }}
-    # Grist trusts GRIST_FORWARD_AUTH_HEADER, but only the login paths above go through
+    - matches:
+        - path: { type: RegularExpression, value: {{ .Values.grist.httpRoute.bootPathRegex | quote }} }
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: {{ $name }}-authentik
+      backendRefs:
+        - name: {{ $name }}
+          port: {{ .Values.grist.service.port }}
+    # Grist trusts GRIST_FORWARD_AUTH_HEADER, but only the paths above go through
     # Authentik (which overwrites the header). Strip it everywhere else so a client can't
     # supply it directly, e.g. via /AUTH/LOGIN (Express routes are case-insensitive,
     # Traefik's PathPrefix is not) or /o/<org>/auth/login.
