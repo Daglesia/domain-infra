@@ -41,6 +41,14 @@ jobs:
             "$(printf '%s:%s' "$USERNAME" "$TOKEN" | base64 -w 0)" \
             > ~/.docker/config.json
 
+      # Fails the run before anything is pushed if secrets:// values no longer decrypt.
+      # amd64 only: the runner's own architecture, so no emulation is needed.
+      - name: Smoke test
+        run: |
+          cd src
+          docker buildx build --no-cache --pull --provenance=false \
+            --platform linux/amd64 --target test "$CONTEXT"
+
       - name: Build and push
         run: |
           cd src

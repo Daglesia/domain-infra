@@ -1,4 +1,4 @@
-ARG ARGOCD_IMAGE=quay.io/argoproj/argocd:v3.3.2@sha256:5882f28f7aaeaac397949c4511fdc1ad66c1260af44166ccf7e57aca3d7b9797
+ARG ARGOCD_IMAGE=quay.io/argoproj/argocd:v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
 
 FROM --platform=$BUILDPLATFORM docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS fetch
 ARG TARGETARCH
@@ -20,8 +20,11 @@ ARG VALS_SHA256_amd64="95308951cbde9cdd163b5a66f1a767e9504304643a20fed98ec900628
 ARG VALS_SHA256_arm64="68a458594338ffd0765c63c1a1cfcee42388b52c4ab747e6e144c9bee29906e3"
 
 # Plugins are shell scripts: one archive for every architecture.
-ARG HELM_SECRETS_VERSION="v4.7.5"
-ARG HELM_SECRETS_SHA256="f1e332f159e67100612815dcb8773ea46ae75a682fcf058c29bd300581fe2401"
+# ArgoCD >= 3.5 bundles Helm 4, where helm-secrets is split into one plugin per type:
+# `secrets` (CLI, also holds the helm wrapper) and `secrets-getter` (the secrets:// protocol).
+ARG HELM_SECRETS_VERSION="4.7.11"
+ARG HELM_SECRETS_CLI_SHA256="3fabc00a556bff5f2a8a52e77540391dde7c0cb4f2e6a9551d30c59b25a9002f"
+ARG HELM_SECRETS_GETTER_SHA256="1216307df8dd4af0cc916bda09bf9ddac748b3962ea3d894f9661a1a554a13fc"
 # helm-git 1.5.2 has no release assets: the tag's commit, as a GitHub source archive.
 ARG HELM_GIT_COMMIT="8f910e377bf743cc07ce963a696b1e7929aebb80"
 ARG HELM_GIT_SHA256="3e45869f7e75e35b4a628ae2886b76a19ebf034eb7fa2df8dfdbd3da8777be00"
@@ -54,11 +57,13 @@ RUN case "$TARGETARCH" in amd64|arm64) ;; *) echo "unsupported arch: $TARGETARCH
     tar xzf vals.tar.gz vals; \
     install -m 0755 vals /out/usr/local/bin/vals
 
-# Same directory names `helm plugin install <git url>` gives them upstream
-# (the helm wrapper below calls into plugins/helm-secrets).
-RUN fetch "https://github.com/jkroepke/helm-secrets/releases/download/${HELM_SECRETS_VERSION}/helm-secrets.tar.gz" "$HELM_SECRETS_SHA256" helm-secrets.tar.gz; \
-    tar xzf helm-secrets.tar.gz -C /out/plugins; \
-    test -f /out/plugins/helm-secrets/plugin.yaml; \
+# The helm wrapper below calls into plugins/secrets.
+RUN fetch "https://github.com/jkroepke/helm-secrets/releases/download/v${HELM_SECRETS_VERSION}/secrets-${HELM_SECRETS_VERSION}.tgz" "$HELM_SECRETS_CLI_SHA256" secrets.tgz; \
+    tar xzf secrets.tgz -C /out/plugins; \
+    test -f /out/plugins/secrets/plugin.yaml; \
+    fetch "https://github.com/jkroepke/helm-secrets/releases/download/v${HELM_SECRETS_VERSION}/secrets-getter-${HELM_SECRETS_VERSION}.tgz" "$HELM_SECRETS_GETTER_SHA256" secrets-getter.tgz; \
+    tar xzf secrets-getter.tgz -C /out/plugins; \
+    test -f /out/plugins/secrets-getter/plugin.yaml; \
     fetch "https://codeload.github.com/aslafy-z/helm-git/tar.gz/${HELM_GIT_COMMIT}" "$HELM_GIT_SHA256" helm-git.tar.gz; \
     tar xzf helm-git.tar.gz -C /out/plugins; \
     mv "/out/plugins/helm-git-${HELM_GIT_COMMIT}" /out/plugins/helm-git; \
@@ -69,9 +74,10 @@ COPY --chmod=0755 helm-wrapper.sh /out/usr/local/bin/helm-wrapper.sh
 RUN ln -s /usr/local/bin/helm-wrapper.sh /out/usr/local/sbin/helm
 
 
-FROM ${ARGOCD_IMAGE}
+FROM ${ARGOCD_IMAGE} AS runtime
 
 ENV HELM_SECRETS_BACKEND="sops" \
+    HELM_SECRETS_ALLOWED_BACKENDS="sops" \
     HELM_SECRETS_HELM_PATH=/usr/local/bin/helm \
     HELM_PLUGINS="/home/argocd/.local/share/helm/plugins/" \
     HELM_SECRETS_VALUES_ALLOW_SYMLINKS=false \
@@ -83,3 +89,28 @@ COPY --from=fetch /out/usr/local/ /usr/local/
 COPY --from=fetch --chown=999:999 /out/plugins/ /home/argocd/.local/share/helm/plugins/
 
 USER 999
+
+
+# Smoke test, built by the workflow with `--target test` before anything is pushed: renders a
+# chart the way ArgoCD does, with a values file encrypted for a throwaway key.
+FROM docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS test-key
+RUN apk add --no-cache age && age-keygen -o /age.key && chmod 0644 /age.key
+
+FROM runtime AS test
+COPY --from=test-key /age.key /tmp/age.key
+ENV SOPS_AGE_KEY_FILE=/tmp/age.key
+RUN set -eu; \
+    mkdir -p /tmp/chart/templates; cd /tmp/chart; \
+    printf 'apiVersion: v2\nname: smoke\nversion: 0.1.0\n' > Chart.yaml; \
+    printf 'kind: ConfigMap\napiVersion: v1\nmetadata:\n  name: smoke\ndata:\n  v: {{ .Values.v }}\n' > templates/cm.yaml; \
+    printf 'v: decrypted-ok\n' > plain.yaml; \
+    sops --encrypt --age "$(sed -n 's/^# public key: //p' /tmp/age.key)" plain.yaml > secrets.yaml; \
+    rm plain.yaml; \
+    grep -q 'ENC\[' secrets.yaml; \
+    test "$(command -v helm)" = /usr/local/sbin/helm; \
+    helm plugin list; \
+    helm template smoke . --values secrets://secrets.yaml | grep 'v: decrypted-ok'
+
+
+# Last stage = what a plain build produces.
+FROM runtime
