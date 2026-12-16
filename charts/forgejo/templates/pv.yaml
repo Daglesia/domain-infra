@@ -11,12 +11,9 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: local-git-storage
   local:
-    path: "/git"
+    path: {{ .Values.constants.path | quote }}
   nodeAffinity:
     required:
       nodeSelectorTerms:
         - matchExpressions:
-            - key: kubernetes.io/hostname
-              operator: In
-              values:
-                - raspberka-ekran
+            {{- toYaml .Values.constants.node_affinity_config.node_limit.matchExpressions | nindent 12 }}

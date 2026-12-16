@@ -1,14 +1,15 @@
 constants:
   storage: "25Gi"
-  pvc: "forgejo-git-pvc"
-  pv: "forgejo-git-pv"
+  pvc: "forgejo-git-mini-pc-pvc"
+  pv: "forgejo-git-mini-pc-pv"
+  path: "/git"
   node_affinity_config:
     node_limit:
       matchExpressions:
         - key: kubernetes.io/hostname
           operator: In
           values:
-            - raspberka-ekran
+            - dag-mini-pc
 
 httpRoute:
   enabled: true
@@ -24,7 +25,7 @@ forgejo:
               - key: kubernetes.io/hostname
                 operator: In
                 values:
-                  - raspberka-ekran
+                  - dag-mini-pc
   gitea:
     config:
       server:
@@ -45,8 +46,8 @@ forgejo:
   persistence:
     enabled: true
     create: false
-    claimName: forgejo-git-pvc
-    volumeName: forgejo-git-pv
+    claimName: forgejo-git-mini-pc-pvc
+    volumeName: forgejo-git-mini-pc-pv
     storageClass: local-git-storage
   ingress:
     enabled: false
