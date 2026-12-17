@@ -1,0 +1,27 @@
+#!/bin/bash
+CON="WIFI_CONNECTION_NAME"
+GW="${GW:-192.168.18.1}"
+STATE=/run/wifi-watchdog.fails
+
+if ping -c 3 -W 2 -I wlan0 "$GW" >/dev/null 2>&1; then
+  [ -f "$STATE" ] && echo "Router reachable again" && rm -f "$STATE"
+  exit 0
+fi
+
+fails=$(( $(cat "$STATE" 2>/dev/null || echo 0) + 1 ))
+echo "$fails" > "$STATE"
+echo "Router $GW unreachable, failure $fails"
+uptime_s=$(cut -d. -f1 /proc/uptime)
+
+if [ "$fails" -ge 15 ] && [ "$uptime_s" -ge 7200 ]; then
+  echo "Still offline, rebooting"
+  journalctl --sync
+  systemctl reboot
+elif [ $(( fails % 5 )) -eq 3 ]; then
+  echo "Wi-Fi state before reconnecting:"
+  iw dev wlan0 link
+  ip -br addr show wlan0
+  dmesg -T | grep -iE "brcmfmac|wlan0" | tail -20
+  nmcli -w 45 con up id "$CON" ifname wlan0
+fi
+exit 0
