@@ -11,7 +11,7 @@ jobs:
     # (write access to this repo, i.e. to the cluster) from this job's container.
     runs-on: isolated
     container:
-      image: renovate/renovate:45-full
+      image: renovate/renovate:45-full@sha256:fc96e3a067b5a7cbc97abe44932c29c621286b998e052b15cdf5c25befb6f974
     steps:
       - name: Run Renovate
         run: renovate

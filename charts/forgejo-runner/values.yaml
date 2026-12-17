@@ -39,7 +39,7 @@ image:
   pullPolicy: IfNotPresent
 
 dind:
-  image: docker:29-dind-rootless
+  image: docker:29-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
   pullPolicy: IfNotPresent
 capacity: 3
 existingSecret: "forgejo-runner-token"
