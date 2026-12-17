@@ -9,6 +9,11 @@ spec:
   repo: https://argoproj.github.io/argo-helm
   targetNamespace: argocd
   valuesContent: |-
+    global:
+      image:
+        # Overrides the chart's appVersion (v3.6.6) for the 3.6.7 security fixes.
+        # Remove once the chart `version` below ships v3.6.7 or later.
+        tag: v3.6.7
     repoServer:
       env:
       - name: SOPS_AGE_KEY_FILE
@@ -16,10 +21,11 @@ spec:
       image:
         # Built from images/argocd-repo-server by .forgejo/workflows/argocd-repo-server-image.yaml.
         # Pin <argocd version>-<commit>@sha256:<digest>, as the workflow run prints it.
-        # Its ArgoCD version must equal the appVersion of the chart `version` below: don't
+        # Its ArgoCD version must equal global.image.tag above (or, without that
+        # override, the appVersion of the chart `version` below): don't
         # apply this file while they differ (ArgoCD >= 3.5 ships Helm 4, 3.3 ships Helm 3).
         repository: git.daglesia.com/magdalena/argocd-repo-server
-        tag: "v3.6.6-c250c9302722@sha256:942e7a5b70705646d5b70dddc9396c7448156cbefe6691c2c600722c58a33d9a"
+        tag: "v3.6.7-7e4fdf1f0cc4@sha256:43f73a6217e478ff2d99ad9e01c02ee6d0dd982c87b543103a9d7a16e238776d"
       volumeMounts:
         - name: argocd-age-key
           mountPath: /etc/sops
