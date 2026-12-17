@@ -1,0 +1,6 @@
+all:
+  children:
+    raspberry:
+      hosts:
+        raspberka-ekran:
+          ansible_host: 192.168.18.11

@@ -1,0 +1,128 @@
+# System settings of the Raspberry Pi, which ArgoCD cannot manage.
+# See README.md for how to run it.
+- name: Configure the Raspberry Pi
+  hosts: raspberry
+  become: true
+  vars:
+    wifi_interface: wlan0
+    watchdog_files: "{{ playbook_dir }}/../documents/runbooks/wifi-watchdog"
+    watchdog_script: "{{ lookup('ansible.builtin.file', watchdog_files ~ '/wifi-watchdog', rstrip=false) }}"
+    # Taken from the script, so the address is only written down in one place.
+    router_address: "{{ watchdog_script | regex_search('GW:-[0-9.]+') | replace('GW:-', '') }}"
+
+  tasks:
+    # Logs first, so they survive if a later step causes a reboot.
+    - name: Create the journald settings folder
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Keep system logs after a reboot
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/99-persistent.conf
+        content: |
+          [Journal]
+          Storage=persistent
+          SystemMaxUse=200M
+          SyncIntervalSec=1m
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Apply journald settings
+
+    # Read from the Pi, so the network name does not have to be committed.
+    - name: Find the active Wi-Fi connection
+      ansible.builtin.command:
+        argv: [nmcli, -e, "no", -g, GENERAL.CONNECTION, device, show, "{{ wifi_interface }}"]
+      register: wifi_active
+      changed_when: false
+      check_mode: false
+
+    - name: Stop if the Wi-Fi connection cannot be used
+      ansible.builtin.assert:
+        that:
+          - wifi_active.stdout | length > 0
+          - wifi_active.stdout is not search('["$`\\\\]')
+        fail_msg: >-
+          {{ wifi_interface }} is not connected, or its connection name contains
+          a character that would break the script (" $ ` \).
+
+    - name: Read the saved power saving setting
+      ansible.builtin.command:
+        argv: [nmcli, -g, 802-11-wireless.powersave, connection, show, id, "{{ wifi_active.stdout }}"]
+      register: powersave_saved
+      changed_when: false
+      check_mode: false
+
+    - name: Keep Wi-Fi power saving off after a reboot
+      ansible.builtin.command:
+        argv: [nmcli, connection, modify, id, "{{ wifi_active.stdout }}", 802-11-wireless.powersave, "2"]
+      when: not powersave_saved.stdout.startswith('2')
+      changed_when: true
+
+    - name: Read the current power saving state
+      ansible.builtin.command:
+        argv: [iw, dev, "{{ wifi_interface }}", get, power_save]
+      register: powersave_current
+      changed_when: false
+      check_mode: false
+
+    - name: Turn Wi-Fi power saving off now
+      ansible.builtin.command:
+        argv: [iw, dev, "{{ wifi_interface }}", set, power_save, "off"]
+      when: "'off' not in powersave_current.stdout"
+      changed_when: true
+
+    # If the router ignored pings, the watchdog would reboot a healthy Pi.
+    - name: Check that the router answers pings
+      ansible.builtin.command:
+        argv: [ping, -c, "3", -W, "2", -I, "{{ wifi_interface }}", "{{ router_address }}"]
+      changed_when: false
+      check_mode: false
+
+    - name: Install the watchdog script
+      ansible.builtin.copy:
+        dest: /usr/local/sbin/wifi-watchdog
+        content: "{{ watchdog_script | replace('WIFI_CONNECTION_NAME', wifi_active.stdout) }}"
+        owner: root
+        group: root
+        mode: "0755"
+        validate: bash -n %s
+
+    - name: Install the watchdog service and timer
+      ansible.builtin.copy:
+        src: "{{ watchdog_files }}/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - wifi-watchdog.service
+        - wifi-watchdog.timer
+      notify: Restart the watchdog timer
+
+    - name: Start the watchdog timer now and on every boot
+      ansible.builtin.systemd:
+        name: wifi-watchdog.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+
+  handlers:
+    - name: Apply journald settings
+      ansible.builtin.shell: |
+        set -e
+        mkdir -p /var/log/journal
+        systemd-tmpfiles --create --prefix /var/log/journal
+        systemctl restart systemd-journald
+        journalctl --flush
+      changed_when: true
+
+    - name: Restart the watchdog timer
+      ansible.builtin.systemd:
+        name: wifi-watchdog.timer
+        state: restarted
+        daemon_reload: true

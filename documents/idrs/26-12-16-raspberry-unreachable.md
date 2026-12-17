@@ -28,7 +28,7 @@ A watchdog was created on the Raspberry Pi, so a lost Wi-Fi connection no longer
 - After 3 failed checks in a row, and then every 5, it logs the Wi-Fi state and reconnects.
 - After 15 failed checks in a row it reboots the Pi, but only if the Pi has been running for at least 2 hours. This prevents a tight reboot loop when the router itself is down.
 
-The watchdog is not managed by ArgoCD. It consists of `/usr/local/sbin/wifi-watchdog`, and `wifi-watchdog.service` and `wifi-watchdog.timer` in `/etc/systemd/system`. Its log can be read with `journalctl -u wifi-watchdog`. A copy of the files and the install steps are in `documents/runbooks/wifi-watchdog`.
+The watchdog is not managed by ArgoCD. It consists of `/usr/local/sbin/wifi-watchdog`, and `wifi-watchdog.service` and `wifi-watchdog.timer` in `/etc/systemd/system`. Its log can be read with `journalctl -u wifi-watchdog`. A copy of the files and the install steps are in `documents/runbooks/wifi-watchdog`, and the playbook in `ansible` installs them together with the Wi-Fi and log settings.
 
 The Pi should only run Kubernetes itself and small supporting services. It was tainted, so new app pods are scheduled on `dag-mini-pc`:
 

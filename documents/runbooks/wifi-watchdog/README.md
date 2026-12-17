@@ -8,6 +8,8 @@ The reason for it is described in IDR `26-12-16-raspberry-unreachable`.
 
 ArgoCD does not deploy these files. After changing them here, install them on the Pi again.
 
+The playbook in `ansible` installs them automatically. The steps below do the same by hand.
+
 ## Install
 
 1. Find the name of the Wi-Fi connection on the Pi:
