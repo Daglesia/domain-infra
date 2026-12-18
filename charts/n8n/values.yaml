@@ -20,7 +20,7 @@ httpRoute:
 n8n:
   image:
     repository: n8nio/n8n
-    tag: "3.7.1"
+    tag: "3.7.2"
 
   ingress:
     enabled: false

@@ -1,6 +1,6 @@
 ARG ARGOCD_IMAGE=quay.io/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
 
-FROM --platform=$BUILDPLATFORM docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS fetch
+FROM --platform=$BUILDPLATFORM docker.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS fetch
 ARG TARGETARCH
 
 ARG YQ_VERSION="v4.52.4"
@@ -93,7 +93,7 @@ USER 999
 
 # Smoke test, built by the workflow with `--target test` before anything is pushed: renders a
 # chart the way ArgoCD does, with a values file encrypted for a throwaway key.
-FROM docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS test-key
+FROM docker.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS test-key
 RUN apk add --no-cache age && age-keygen -o /age.key && chmod 0644 /age.key
 
 FROM runtime AS test
