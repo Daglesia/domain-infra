@@ -2,6 +2,7 @@ httpRoute:
   enabled: true
   hostname: analytics.daglesia.com
   service: { name: victoria-metrics-grafana, port: 80 }
+  authAddress: http://ak-outpost-fixed.default.svc.cluster.local:9000/outpost.goauthentik.io/auth/traefik
 
 victoria-metrics-k8s-stack:
   fullnameOverride: "metrics"
@@ -86,6 +87,14 @@ victoria-metrics-k8s-stack:
 
   grafana:
     enabled: true
+    rbac:
+      namespaced: true
+      useExistingRole: victoria-metrics-grafana
+    sidecar:
+      dashboards:
+        resource: configmap
+      datasources:
+        resource: configmap
     persistence:
       enabled: true
       size: 1Gi
@@ -112,6 +121,7 @@ victoria-metrics-k8s-stack:
 
   kube-state-metrics:
     enabled: true
+    collectorsExclude: [secrets]
     resources:
       requests:
         cpu: 25m
