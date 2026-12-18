@@ -5,10 +5,8 @@ metadata:
   namespace: default
 spec:
   selector:
-    app.kubernetes.io/name: authentik-outpost-proxy
-    app.kubernetes.io/managed-by: goauthentik.io
-    goauthentik.io/outpost-type: proxy
-    goauthentik.io/outpost-name: authentik-embedded-outpost
+    app.kubernetes.io/instance: authentik
+    app.kubernetes.io/component: server
   ports:
     - name: http
       port: 9000

@@ -35,8 +35,6 @@ default:
   exposedViaTraefik:
     - app.kubernetes.io/instance: authentik
       app.kubernetes.io/component: server
-    # Embedded outpost: forwardAuth target (ak-outpost-fixed) and /outpost.goauthentik.io route.
-    - app.kubernetes.io/name: authentik-outpost-proxy
 
 data:
   # Namespaces allowed to open Postgres connections to the shared cluster.

@@ -47,7 +47,7 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: {{ $.Values.traefikNamespace }}
 ---
-# Authentik server: also reached by its own worker and by the embedded outpost (API/websocket).
+# Authentik server: also reached by its own worker.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -65,9 +65,6 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/instance: authentik
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: authentik-outpost-proxy
 ---
 # Authentik's embedded Postgres: only Authentik's server and worker.
 # (Replaces the subchart's own policy, which admitted every pod on 5432.)

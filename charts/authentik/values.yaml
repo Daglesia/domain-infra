@@ -5,7 +5,11 @@ authentik:
   authentik:
     error_reporting:
       enabled: false
+  serviceAccount:
+    create: false
   server:
+    serviceAccountName: default
+    automountServiceAccountToken: false
     resources:
       requests:
         cpu: 100m
@@ -15,6 +19,8 @@ authentik:
     ingress:
       enabled: false
   worker:
+    serviceAccountName: default
+    automountServiceAccountToken: false
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
