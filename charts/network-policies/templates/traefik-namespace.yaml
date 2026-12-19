@@ -41,3 +41,22 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.traefik.metricsPort }}
+---
+# cert-manager HTTP-01 solver pods for Gateway certificates are created here
+# (next to the Gateway); Traefik itself forwards the ACME challenge to them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik-acme-solver
+  namespace: {{ .Values.traefikNamespace }}
+spec:
+  podSelector:
+    matchLabels:
+      acme.cert-manager.io/http01-solver: "true"
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
