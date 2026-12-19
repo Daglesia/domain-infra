@@ -8,6 +8,7 @@ podSecurity:
 appNamespaces:
   achievement-huntress: {}
   flagship-website: {}
+  food-three-thought: {}
   forgejo: {}
   grist: {}
   jellyfin: {}

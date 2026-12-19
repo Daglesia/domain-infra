@@ -1,0 +1,56 @@
+nameOverride: ''
+fullnameOverride: ''
+
+web:
+  imagePullPolicy: IfNotPresent
+  image:
+    repository: git.daglesia.com/magdalena/food-three-thought
+    digest: "sha256:eb286694d3129b37e4d28864d019fd096d7622a792b21532e6a67229150ba732"
+  replicaCount: 1
+  terminationGracePeriodSeconds: 0
+
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  service:
+    port: 80
+
+  # Public: no Authentik forward-auth in front of it.
+  httpRoute:
+    hostname: food.daglesia.com
+
+  livenessProbe:
+    enabled: true
+    endpoint: /
+    initialDelaySeconds: 2
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readinessProbe:
+    enabled: true
+    endpoint: /
+    initialDelaySeconds: 2
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "16Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - dag-mini-pc

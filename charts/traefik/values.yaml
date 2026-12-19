@@ -13,6 +13,7 @@ gateway:
     - analytics.daglesia.com
     - achievement-huntress.daglesia.com
     - sheets.daglesia.com
+    - food.daglesia.com
 
 traefik:
   ingressClass:
