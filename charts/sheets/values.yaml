@@ -45,6 +45,7 @@ grist:
     hostname: sheets.daglesia.com
     loginPaths:
       - /auth/login
+      - /outpost.goauthentik.io
     # Also behind Authentik: the boot key login, which grants installation admin.
     # Matches a `boot` segment at any depth and in any case, because Grist strips prefixes
     # (/o/<org>, /dw/<id>, /v/<tag>) and its routes are case-insensitive.
