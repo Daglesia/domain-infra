@@ -51,6 +51,9 @@ grist:
     # Matches a `boot` segment at any depth and in any case, because Grist strips prefixes
     # (/o/<org>, /dw/<id>, /v/<tag>) and its routes are case-insensitive.
     bootPathRegex: "(?i)^/(.*/)?boot(/.*)?$"
+    signOut:
+      fromRegex: "^/o/[^/]+/outpost\\.goauthentik\\.io/sign_out/?$"
+      to: /outpost.goauthentik.io/sign_out
     authAddress: http://ak-outpost-fixed.default.svc.cluster.local:9000/outpost.goauthentik.io/auth/traefik
 
   livenessProbe:

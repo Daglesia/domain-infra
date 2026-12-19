@@ -57,6 +57,17 @@ spec:
       backendRefs:
         - name: {{ $name }}
           port: {{ .Values.grist.service.port }}
+    {{- with .Values.grist.httpRoute.signOut }}
+    - matches:
+        - path: { type: RegularExpression, value: {{ .fromRegex | quote }} }
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: {{ .to }}
+            statusCode: 302
+    {{- end }}
     # Grist trusts GRIST_FORWARD_AUTH_HEADER, but only the paths above go through
     # Authentik (which overwrites the header). Strip it everywhere else so a client can't
     # supply it directly, e.g. via /AUTH/LOGIN (Express routes are case-insensitive,
