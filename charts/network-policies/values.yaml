@@ -1,16 +1,5 @@
-# Ingress-only isolation. Egress is left open; kubelet probes are unaffected
-# (kube-router always admits traffic from the pod's own node).
-#
-# Anything not listed here can no longer be reached from other pods. A new app
-# gets its own entry in `appNamespaces` (and in `data.dbClients` if it uses the
-# shared Postgres); a new app in `default` must be added to `default.exposedViaTraefik`.
-
 traefikNamespace: traefik
 
-# One namespace per app. For each, this chart creates the Namespace (Pod Security
-# labels, never deleted by ArgoCD) plus: default-deny ingress, allow from pods in
-# the same namespace, and allow from Traefik to the pods matched by `exposed`
-# (all pods when omitted).
 podSecurity:
   enforce: baseline
   warn: restricted
@@ -25,19 +14,15 @@ appNamespaces:
   n8n: {}
   wikijs: {}
   penpot:
-    # Backend, exporter and valkey stay internal to the namespace.
     exposed:
       app.kubernetes.io/name: penpot-frontend
 
-# Apps still living in `default` (Authentik).
 default:
-  # Pods that Traefik routes public traffic to, as podSelector matchLabels.
   exposedViaTraefik:
     - app.kubernetes.io/instance: authentik
       app.kubernetes.io/component: server
 
 data:
-  # Namespaces allowed to open Postgres connections to the shared cluster.
   dbClients:
     - achievement-huntress
     - forgejo
@@ -46,6 +31,20 @@ data:
     - wikijs
   operatorNamespace: cnpg-system
 
+monitoring:
+  namespace: monitoring
+  exposedViaTraefik:
+    app.kubernetes.io/instance: victoria-metrics
+    app.kubernetes.io/name: grafana
+  operator:
+    selector:
+      app.kubernetes.io/instance: victoria-metrics
+      app.kubernetes.io/name: victoria-metrics-operator
+    webhookPort: 9443
+
+traefik:
+  publicPorts: [8000, 8443]
+  metricsPort: 9100
+
 argocd:
-  # Only ArgoCD's own pods may reach argocd-repo-server (it can decrypt every secrets.yaml).
   namespace: argocd
