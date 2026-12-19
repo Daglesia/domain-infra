@@ -29,6 +29,7 @@ grist:
     # Authentik forward-auth: Grist trusts this header for the user's email.
     GRIST_FORWARD_AUTH_HEADER: "x-authentik-email"
     GRIST_FORWARD_AUTH_LOGIN_PATH: "/auth/login"
+    GRIST_FORWARD_AUTH_LOGOUT_PATH: "/outpost.goauthentik.io/sign_out"
     # No anonymous access at all.
     GRIST_FORCE_LOGIN: "true"
     # Skip the first-run Quick setup gate; admin panel is reachable via GRIST_BOOT_KEY at /admin.
