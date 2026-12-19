@@ -29,7 +29,7 @@ penpot:
 
   config:
     publicUri: "https://design.daglesia.com"
-    flags: "enable-login enable-prepl-server enable-login-with-oidc disable-login-with-password disable-email-verification"
+    flags: "enable-login enable-login-with-oidc disable-login-with-password disable-registration enable-oidc-registration disable-email-verification"
     telemetryEnabled: false
     existingSecret: penpot-credentials
     secretKeys:
