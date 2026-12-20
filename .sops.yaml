@@ -1,4 +1,4 @@
 creation_rules:
   - age: >-
-      age1vsy9s6dvp03zu0zrwflrxy3fxg8jh6rns4rjaktarnhk7u9yngvs3qmh9c
+      age18e03av3eeyn2u75hp72a64pu08ky4yd4njmh25l0p2mlmr99v30qxwlm49
     encrypted_regex: "^(secrets|.*)$"

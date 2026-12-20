@@ -15,7 +15,7 @@ GitOps source of truth for my own self-hosted Kubernetes cluster, deployed and r
 2. **Generate an age key and give it to ArgoCD**, so it can decrypt `secrets.yaml` files:
    ```bash
    age-keygen -o age.key
-   kubectl -n argocd create secret generic sops-age --from-file=age.key
+   kubectl -n argocd create secret generic argocd-age-key --from-file=age.key
    ```
    Mount it into `argocd-repo-server` (volume + `SOPS_AGE_KEY_FILE` env var — already wired up if you used the `argocd` chart above).
 
