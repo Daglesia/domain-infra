@@ -21,7 +21,15 @@ GitOps source of truth for my own self-hosted Kubernetes cluster, deployed and r
 
 3. **Add the public half of that key to `.sops.yaml`** so future secrets are encrypted for it.
 
-4. **Apply the root Application** (the only manual apply):
+4. **Let ArgoCD log in through Authentik.** In Authentik, create an *OAuth2/OpenID Provider* (confidential client, redirect URI `https://localhost:8080/auth/callback` (strict), a signing key selected so tokens are RS256) and an *Application* with slug `argocd` using it. Members of the Authentik group `admins` get `role:admin`. Then hand ArgoCD the client credentials:
+   ```bash
+   kubectl -n argocd create secret generic argocd-oidc-authentik \
+     --from-literal=clientID=<client id> --from-literal=clientSecret=<client secret>
+   kubectl -n argocd label secret argocd-oidc-authentik app.kubernetes.io/part-of=argocd
+   ```
+   Open it with `kubectl -n argocd port-forward svc/argocd-server 8080:443` and https://localhost:8080 (*Log in via Authentik*).
+
+5. **Apply the root Application** (the only manual apply):
    ```bash
    kubectl apply -f bootstrap/root.yaml
    ```

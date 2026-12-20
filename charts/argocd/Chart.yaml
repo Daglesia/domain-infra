@@ -35,12 +35,36 @@ spec:
             secretName: argocd-age-key
     configs:
       cm:
-        exec.enabled: true
-        exec.shells: bash,ash,sh,powershell,cmd
+        # No web terminal: it would give any ArgoCD login a shell in every pod, including
+        # argocd-repo-server, which holds the SOPS age key. Use kubectl exec instead.
+        exec.enabled: false
+        # ArgoCD is not exposed through the Gateway: it is reached with
+        # `kubectl -n argocd port-forward svc/argocd-server 8080:443`, so this is the
+        # address the browser comes back to after logging in.
+        url: https://localhost:8080
+        # Login through Authentik (OAuth2/OpenID provider + application with slug `argocd`).
+        # The client secret is not in git: it lives in the `argocd-oidc-authentik` Secret,
+        # created by hand (see README) with the label app.kubernetes.io/part-of=argocd,
+        # without which ArgoCD will not read it.
+        oidc.config: |
+          name: Authentik
+          issuer: https://auth.daglesia.com/application/o/argocd/
+          clientID: $argocd-oidc-authentik:clientID
+          clientSecret: $argocd-oidc-authentik:clientSecret
+          requestedScopes: ["openid", "profile", "email"]
+        # Keep the local admin until an Authentik login has been seen to work and
+        # to get role:admin, then set this to false and re-apply.
         admin.enabled: true
         helm.valuesFileSchemes: >-
           secrets+gpg-import, secrets+gpg-import-kubernetes,
           secrets+age-import, secrets+age-import-kubernetes,
           secrets,secrets+literal,
           https
+      rbac:
+        # Authentik users outside the group below can log in but see and do nothing.
+        policy.default: ""
+        # Authentik's `profile` scope carries the user's groups in the `groups` claim.
+        scopes: "[groups]"
+        policy.csv: |
+          g, admins, role:admin
   version: 10.20.12
