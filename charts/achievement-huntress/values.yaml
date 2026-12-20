@@ -18,21 +18,8 @@ web:
   service:
     port: 3000
 
-  ingress:
-    enabled: true
-    className: nginx
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt-issuer
-      nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
-    hosts:
-      - host: achievement-huntress.daglesia.com
-        paths:
-          - path: "/"
-            pathType: Prefix
-    tls:
-      - secretName: achievement-huntress-tls
-        hosts:
-          - achievement-huntress.daglesia.com
+  httpRoute:
+    hostname: achievement-huntress.daglesia.com
 
   livenessProbe:
     enabled: true

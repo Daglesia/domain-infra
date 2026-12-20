@@ -26,9 +26,6 @@
 {{- define "app.web.name" -}}
 {{- include "app.fullname" . -}}-web
 {{- end -}}
-{{- define "app.web-tls.name" -}}
-{{- include "app.fullname" . -}}-web-tls
-{{- end -}}
 
 {{- define "app.labels" -}}
 helm.sh/chart: {{ include "app.chart" . }}
