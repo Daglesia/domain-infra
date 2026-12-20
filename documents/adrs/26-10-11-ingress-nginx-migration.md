@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Phase 1 (controller swap) is implemented. Phase 2 (Gateway API) is proposed and not started.
+Accepted. Both phases are implemented. Every application is served through HTTPRoutes on the shared `main` Gateway, the ClusterIssuer solves HTTP-01 through that Gateway, and Traefik's Ingress NGINX provider and the `nginx` IngressClass have been removed. Nothing in the cluster depends on nginx any more.
 
 The `ingress-nginx` Application (chart 4.11.3, vulnerable to CVE-2025-1974) stayed declared in `apps/conf/` after the swap and was removed later. Rolling back to it now means restoring that manifest from git history.
 
@@ -45,7 +45,7 @@ The trade-off, recorded under Consequences, is that the NGINX provider covers th
 - Own the `nginx` `IngressClass` in `charts/traefik/templates/ingressclass.yaml`. The provider only discovers Ingresses through an IngressClass object, and the old class disappears with ingress-nginx.
 - Leave every application chart and the cert-manager issuer unchanged. Ingresses keep `ingressClassName: nginx`.
 
-**Phase 2: Gateway API (proposed).**
+**Phase 2: Gateway API (done).**
 
 - Install the standard-channel Gateway API CRDs, enable Traefik's Gateway provider, and define one shared `Gateway` with an HTTPS listener per hostname.
 - Enable Gateway API support in cert-manager. Switch the ClusterIssuer's HTTP-01 solver to `gatewayHTTPRoute` only after the last Ingress is gone.

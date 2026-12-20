@@ -28,25 +28,6 @@ spec:
               kubernetes.io/metadata.name: {{ $.Values.traefikNamespace }}
 {{- end }}
 ---
-# cert-manager HTTP-01 solver pods created for Ingress-based certificates
-# (e.g. achievement-huntress); the ACME challenge arrives through Traefik.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-traefik-acme-solver
-  namespace: default
-spec:
-  podSelector:
-    matchLabels:
-      acme.cert-manager.io/http01-solver: "true"
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ $.Values.traefikNamespace }}
----
 # Authentik server: also reached by its own worker.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

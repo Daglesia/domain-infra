@@ -36,7 +36,6 @@ spec:
     - from:
         - podSelector: {}
 ---
-# Includes cert-manager HTTP-01 solver pods for Ingress-based certificates.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

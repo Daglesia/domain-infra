@@ -14,6 +14,10 @@ spec:
       name: {{ include "clusterIssuer.issuer.key" . }}
     solvers:
     - http01:
-        ingress:
-          class: nginx
+        gatewayHTTPRoute:
+          parentRefs:
+            - kind: Gateway
+              name: {{ required "clusterIssuer.gateway.name is required" .Values.clusterIssuer.gateway.name }}
+              namespace: {{ required "clusterIssuer.gateway.namespace is required" .Values.clusterIssuer.gateway.namespace }}
+              sectionName: {{ required "clusterIssuer.gateway.listener is required" .Values.clusterIssuer.gateway.listener }}
 {{- end }}

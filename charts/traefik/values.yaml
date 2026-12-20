@@ -24,9 +24,7 @@ traefik:
       enabled: false
 
     kubernetesIngressNGINX:
-      enabled: true
-      ingressClass: nginx
-      controllerClass: k8s.io/ingress-nginx
+      enabled: false
 
     kubernetesGateway:
       enabled: true

@@ -34,3 +34,9 @@ clusterIssuer:
   server: https://acme-v02.api.letsencrypt.org/directory
   email: "magdalena@daglesia.com"
   key: letsencrypt-issuer-key
+  # HTTP-01 challenges are answered through the shared Traefik Gateway's
+  # plain-HTTP listener (charts/traefik/templates/gateway.yaml).
+  gateway:
+    name: main
+    namespace: traefik
+    listener: http
