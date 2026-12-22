@@ -26,7 +26,6 @@ default:
 data:
   dbClients:
     - achievement-huntress
-    - forgejo
     - n8n
     - penpot
     - wikijs

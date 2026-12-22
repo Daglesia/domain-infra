@@ -72,8 +72,6 @@ postgresql:
                   - dag-mini-pc
 
 databases:
-  - name: forgejo
-    owner: forgejo
   - name: penpot
     owner: penpot
   - name: wikijs

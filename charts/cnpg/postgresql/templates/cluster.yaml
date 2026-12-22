@@ -10,10 +10,10 @@ spec:
   instances: {{ .Values.postgresql.instances }}
   imageName: {{ .Values.postgresql.imageName }}
 
-  # Single shared superuser secret, sourced from sops-encrypted secrets.yaml.
-  enableSuperuserAccess: true
-  superuserSecret:
-    name: {{ .Values.constants.clusterName }}-superuser
+  # No network login for `postgres`: CNPG manages roles and databases over the local
+  # socket, so the superuser only widened what a compromised app could try. For an admin
+  # shell use `kubectl cnpg psql shared-postgresql -n data` (or kubectl exec + psql).
+  enableSuperuserAccess: false
 
   bootstrap:
     initdb:
