@@ -16,7 +16,7 @@ grist:
   image:
     # grist-oss = only open-source code. Same features as gristlabs/grist by default.
     repository: gristlabs/grist-oss
-    tag: "1.7.23@sha256:42f456ed506b11a3cd32e8557af260c7627bfeae533a5cca7e8bf9049b4fba3a"
+    tag: "1.7.24@sha256:51610b56db9f197fe883adcbf1525996533152a05c20373a52e6c31e65d018ed"
     pullPolicy: IfNotPresent
 
   service:
